@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F1 Driver Health Checker & Race-Readiness Kiosk</title>
+    
+    <style>
+        /* Formula 1 High-Performance Design System */
+        :root {
+            --f1-red: #e10600;
+            --f1-black: #15151e;
+            --bg-base: #0f0f14;
+            --surface: #1f1f27;
+            --surface-hover: #2a2a35;
+            --text-main: #ffffff;
+            --text-muted: #94a3b8;
+            --border-color: #3f3f46;
+            --radius-lg: 16px;
+            --radius-md: 8px;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -4px rgba(0, 0, 0, 0.5);
+            --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Formula1', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center; 
+            justify-content: flex-start;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 32px;
+            border-bottom: 4px solid var(--f1-red);
+            padding-bottom: 20px;
+            max-width: 700px;
+            width: 100%;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: -0.05em;
+            color: var(--f1-red);
+            margin-bottom: 8px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        main {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 28px;
+            width: 100%;
+            max-width: 700px;
+        }
+
+        .card {
+            background: var(--surface);
+            padding: 32px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Carbon fiber accent strip */
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--f1-red);
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 24px;
+            text-transform: uppercase;
+            letter-spacing: -0.025em;
+            color: var(--text-main);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+            text-align: center; 
+        }
+
+        /* FIXED: Expanded and fully centered driver selector system */
+        .drivers-selector {
+            display: flex;
+            justify-content: space-evenly; /* Expands and centers items across the entire width perfectly */
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 24px;
+            background: rgba(0,0,0,0.3);
+            padding: 20px;
+            border-radius: var(--radius-md);
+            width: 100%;
+        }
+
+        .driver-avatar-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: center;
+            flex: 1 1 110px; /* Allows the elements to fill the container symmetrically */
+            max-width: 130px;
+        }
+
+        .driver-avatar {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            border: 3px solid var(--border-color);
+            object-fit: cover;
+            object-position: top center;
+            background-color: #2a2a35;
+            transition: var(--transition);
+        }
+
+        .driver-avatar-wrapper:hover .driver-avatar {
+            transform: scale(1.15);
+            border-color: var(--f1-red);
+            box-shadow: 0 0 14px rgba(225, 6, 0, 0.7);
+        }
+
+        .driver-name {
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-top: 8px;
+            color: var(--text-muted);
+            line-height: 1.2;
+            width: 100%;
+        }
+
+        .driver-avatar-wrapper:hover .driver-name {
+            color: var(--text-main);
+        }
+
+        /* Advanced Grid Form Layout Elements */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            width: 100%;
+        }
+
+        .full-width {
+            grid-column: span 2;
+        }
+
+        .section-divider {
+            grid-column: span 2;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--f1-red);
+            text-transform: uppercase;
+            margin-top: 12px;
+            border-left: 3px solid var(--f1-red);
+            padding-left: 8px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.05em;
+        }
+
+        input, select {
+            padding: 12px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            color: var(--text-main);
+            background-color: var(--bg-base);
+            transition: var(--transition);
+            width: 100%;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--f1-red);
+            box-shadow: 0 0 0 4px rgba(225, 6, 0, 0.15);
+            outline: none;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--f1-red);
+            color: white;
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 1.1rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-top: 12px;
+        }
+
+        button:hover {
+            background-color: #b80500;
+            transform: translateY(-1px);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* F1 Track-Inspired Dashboard Results View */
+        #resultCard {
+            transition: var(--transition);
+            background-color: var(--surface-hover);
+            border-left: 6px solid var(--f1-red);
+        }
+
+        .result-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: var(--f1-red);
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .result-metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin: 20px 0;
+        }
+
+        .metric-badge {
+            background: var(--bg-base);
+            padding: 14px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .metric-val {
+            font-size: 1.6rem;
+            font-weight: 900;
+            margin-top: 4px;
+        }
+
+        .race-status-box {
+            padding: 16px;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            text-align: center;
+            text-transform: uppercase;
+            font-size: 1.2rem;
+            letter-spacing: 0.05em;
+        }
+
+        /* History Log UI Layout Elements */
+        #historyList {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 320px;
+            overflow-y: auto;
+            margin-bottom: 8px;
+        }
+
+        .history-item {
+            padding: 16px;
+            background-color: var(--bg-base);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            font-size: 0.925rem;
+            line-height: 1.6;
+        }
+
+        .history-tag {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            margin-left: 6px;
+        }
+
+        footer {
+            margin-top: auto;
+            text-align: center;
+            padding-top: 40px;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            width: 100%;
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 20px 12px; }
+            .card { padding: 24px 16px; }
+            .form-grid { grid-template-columns: 1fr; }
+            .full-width, .section-divider { grid-column: span 1; }
+            .result-metrics-grid { grid-template-columns: 1fr; }
+            .drivers-selector { justify-content: center; gap: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>F1 Driver Health Kiosk</h1>
+        <p>Telemetry Bio-Check: Assess physical metrics, lifestyle choices, and track-mental resilience parameters.</p>
+    </header>
+
+    <main>
+        <section class="card">
+            <h2>Select Active Driver Profile</h2>
+            <div class="drivers-selector" id="driversSelector">
+                </div>
+            
+            <form id="f1HealthForm" class="form-grid">
+                <div class="section-divider">1. Biometrics & Core Telemetry</div>
+                
+                <div class="form-group full-width">
+                    <label for="name">Driver Name / Moniker</label>
+                    <input type="text" id="name" placeholder="e.g. Lewis Hamilton" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="age">Age</label>
+                    <input type="number" id="age" min="1" max="100" placeholder="28" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="sex">Sex Allocation</label>
+                    <select id="sex" required>
+                        <option value="">Select Sex</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="weight">Weight (kg)</label>
+                    <input type="number" id="weight" min="10" step="0.1" placeholder="73" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="height">Height (cm)</label>
+                    <input type="number" id="height" min="50" step="0.1" placeholder="180" required>
+                </div>
+
+                <div class="section-divider">2. Lifestyle & Track Nutrition</div>
+                
+                <div class="form-group">
+                    <label for="smoking">Smoking Status</label>
+                    <select id="smoking" required>
+                        <option value="0">Non-Smoker</option>
+                        <option value="2">Occasional / Vaping</option>
+                        <option value="5">Frequent / Heavy Smoke</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="alcohol">Alcohol Consumption</label>
+                    <select id="alcohol" required>
+                        <option value="0">Abstinent / Rare</option>
+                        <option value="1">Moderate / Socially</option>
+                        <option value="3">High Intake Levels</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="activity">Physical Activity Level</label>
+                    <select id="activity" required>
+                        <option value="10">High F1 Cardio & Reflex Training (Daily)</option>
+                        <option value="7">Active Routine Exercises (3-4x / week)</option>
+                        <option value="4">Light Activity / Minimal Training</option>
+                        <option value="1">Sedentary Profile</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="diet">Diet Quality Allocation</label>
+                    <select id="diet" required>
+                        <option value="10">Premium Calibrated Macro Plan</option>
+                        <option value="7">Balanced Clean Balanced Food Intake</option>
+                        <option value="4">Irregular Intake Cycles</option>
+                        <option value="1">High Processing / Poor Nutrient Dense Plan</option>
+                    </select>
+                </div>
+
+                <div class="section-divider">3. G-Force Mental Health Screening</div>
+                
+                <div class="form-group full-width">
+                    <label for="stress">Over the past 2 weeks, how often have you felt overwhelmed, stressed, or unable to control pressure?</label>
+                    <select id="stress" required>
+                        <option value="0">Not at all resilient zone</option>
+                        <option value="1">Several days throughout cycles</option>
+                        <option value="2">More than half the active race days</option>
+                        <option value="3">Nearly every single paddock session</option>
+                    </select>
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="anxiety">How often have you experienced trouble relaxing, nervousness, or sharp racing anxiety levels?</label>
+                    <select id="anxiety" required>
+                        <option value="0">Not at all</option>
+                        <option value="1">Several independent intervals</option>
+                        <option value="2">Frequent high pressure steps</option>
+                        <option value="3">Constant continuous focus blocks</option>
+                    </select>
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="depression">Have you experienced down, depressed feelings or minimal interest in completing targeted tasks?</label>
+                    <select id="depression" required>
+                        <option value="0">Not at all</option>
+                        <option value="1">On minor isolated occasions</option>
+                        <option value="2">Often during performance phases</option>
+                        <option value="3">Severe disabling cycles</option>
+                    </select>
+                </div>
+
+                <div class="form-group full-width">
+                    <label><input type="checkbox" id="syncGoogleSheets" checked style="width:auto; display:inline-block; margin-right:8px;"> Sync diagnostics directly to the telemetry database</label>
+                </div>
+
+                <div class="form-group full-width">
+                    <button type="submit">Run Telemetry Checkup</button>
+                </div>
+            </form>
+        </section>
+
+        <section id="resultCard" class="card hidden"></section>
+
+        <section class="card">
+            <h2>Kiosk Lap Logs History</h2>
+            <div id="historyList">
+                <p style="color: var(--text-muted); font-style: italic; text-align: center;">No session metrics recorded yet.</p>
+            </div>
+            <button id="clearBtn" style="background-color: #3f3f46;">Purge Diagnostic Logs</button>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 F1 Medical Kiosk & Performance Lab. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // WEB APP REPOSITORY DEPLOYMENT URL INTEGRATION POINT
+        const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbySJ5LTaPI69GaG9JV0ZTCnpzto5r040qSqvQFNPQYqbgaKIhJ8bbjHAuvGE5lHUWyn/exec";
+
+        const driversDB = [
+            { name: "Lewis Hamilton", age: 41, sex: "Male", weight: 73, height: 174, img: "https://media.formula1.com/content/dam/fom-website/drivers/L/LEWHAM01_Lewis_Hamilton/lewham01.png" },
+            { name: "Max Verstappen", age: 28, sex: "Male", weight: 72, height: 181, img: "https://media.formula1.com/content/dam/fom-website/drivers/M/MAXVER01_Max_Verstappen/maxver01.png" },
+            { name: "Charles Leclerc", age: 28, sex: "Male", weight: 69, height: 180, img: "https://media.formula1.com/content/dam/fom-website/drivers/C/CHALEC01_Charles_Leclerc/chalec01.png" },
+            { name: "Lando Norris", age: 26, sex: "Male", weight: 68, height: 170, img: "https://media.formula1.com/content/dam/fom-website/drivers/L/LANNOR01_Lando_Norris/lannor01.png" }
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initDriversDeck();
+            updateHistoryUI();
+        });
+
+        function initDriversDeck() {
+            const container = document.getElementById('driversSelector');
+            driversDB.forEach(driver => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'driver-avatar-wrapper';
+                wrapper.title = `Load profile mapping for ${driver.name}`;
+                wrapper.innerHTML = `
+                    <img src="${driver.img}" alt="${driver.name}" class="driver-avatar" onerror="this.src='https://media.formula1.com/content/dam/fom-website/manual/Driver%20Profiles/Ferrari/leclerc.png'">
+                    <div class="driver-name">${driver.name}</div>
+                `;
+                wrapper.addEventListener('click', () => loadDriverProfile(driver));
+                container.appendChild(wrapper);
+            });
+        }
+
+        function loadDriverProfile(driver) {
+            document.getElementById('name').value = driver.name;
+            document.getElementById('age').value = driver.age;
+            document.getElementById('sex').value = driver.sex;
+            document.getElementById('weight').value = driver.weight;
+            document.getElementById('height').value = driver.height;
+            
+            document.getElementById('f1HealthForm').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        document.getElementById('f1HealthForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('name').value.trim();
+            const age = parseInt(document.getElementById('age').value);
+            const sex = document.getElementById('sex').value;
+            const weight = parseFloat(document.getElementById('weight').value);
+            const heightCm = parseFloat(document.getElementById('height').value);
+
+            const smokingScore = parseInt(document.getElementById('smoking').value);
+            const alcoholScore = parseInt(document.getElementById('alcohol').value);
+            const activityPoints = parseInt(document.getElementById('activity').value);
+            const dietPoints = parseInt(document.getElementById('diet').value);
+
+            const stressScore = parseInt(document.getElementById('stress').value);
+            const anxietyScore = parseInt(document.getElementById('anxiety').value);
+            const depressionScore = parseInt(document.getElementById('depression').value);
+
+            const heightM = heightCm / 100;
+            const bmi = +(weight / (heightM * heightM)).toFixed(1);
+
+            let bmiCategory = '';
+            if (bmi < 18.5) bmiCategory = 'Underweight';
+            else if (bmi < 25) bmiCategory = 'Normal Profile';
+            else if (bmi < 30) bmiCategory = 'Overweight';
+            else bmiCategory = 'Obese Classification';
+
+            let lifestyleScore = activityPoints + dietPoints - smokingScore - alcoholScore;
+            if(lifestyleScore < 0) lifestyleScore = 0; 
+            
+            const totalMentalBurden = stressScore + anxietyScore + depressionScore;
+            let mentalStatus = '';
+            if (totalMentalBurden <= 2) mentalStatus = 'Green-Tier Clear Track';
+            else if (totalMentalBurden <= 5) mentalStatus = 'Yellow Flag Notice';
+            else mentalStatus = 'Red Flag Box Sector Warning';
+
+            let readinessScore = 100;
+            if (bmiCategory !== 'Normal Profile') readinessScore -= 15;
+            readinessScore -= (totalMentalBurden * 8); 
+            readinessScore += (lifestyleScore * 1.5); 
+            readinessScore = Math.min(Math.max(Math.round(readinessScore), 10), 100);
+
+            let verbiage = '';
+            let statusColor = '';
+            if (readinessScore >= 85) {
+                verbiage = "Fit for Race Deployment. High performance biometrics confirmed.";
+                statusColor = "#10b981";
+            } else if (readinessScore >= 60) {
+                verbiage = "Caution Flag Issued. Tweak nutrition hydration or recover load intervals.";
+                statusColor = "#f59e0b";
+            } else {
+                verbiage = "Grounded from Paddock. High exhaustion levels detected. Medical rest advised.";
+                statusColor = "#ef4444";
+            }
+
+            const resultCard = document.getElementById('resultCard');
+            resultCard.classList.remove('hidden');
+            resultCard.innerHTML = `
+                <div class="result-title">Telemetry Output: ${name}</div>
+                <div class="race-status-box" style="background-color: ${statusColor}; color: #fff;">
+                    Readiness Score: ${readinessScore}% - ${verbiage}
+                </div>
+                <div class="result-metrics-grid">
+                    <div class="metric-badge">
+                        <div class="metric-label">BMI Diagnostics</div>
+                        <div class="metric-val">${bmi}</div>
+                        <div style="font-size:0.8rem; color:var(--text-muted);">${bmiCategory}</div>
+                    </div>
+                    <div class="metric-badge">
+                        <div class="metric-label">Mental Index Stress Load</div>
+                        <div class="metric-val">${totalMentalBurden} / 9</div>
+                        <div style="font-size:0.8rem; color:var(--text-muted);">${mentalStatus}</div>
+                    </div>
+                </div>
+            `;
+            resultCard.scrollIntoView({ behavior: 'smooth' });
+
+            saveSubmission({
+                timestamp: new Date().toLocaleTimeString(),
+                name, age, sex, weight, height: heightCm, bmi, bmiCategory,
+                smokingScore, alcoholScore, activityPoints, dietPoints,
+                stressScore, anxietyScore, depressionScore,
+                readinessScore, mentalStatus, verbiage
+            });
+        });
+
+        function saveSubmission(newRecord) {
+            // Local storage tracking baseline
+            let records = JSON.parse(localStorage.getItem('f1KioskRecords')) || [];
+            records.unshift(newRecord); 
+            localStorage.setItem('f1KioskRecords', JSON.stringify(records));
+            updateHistoryUI();
+
+            // Run Sheets Sync pipeline if checked and deployment target is configured
+            const verifyChecked = document.getElementById('syncGoogleSheets').checked;
+            if (verifyChecked && APPS_SCRIPT_WEB_APP_URL !== "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE") {
+                fetch(APPS_SCRIPT_WEB_APP_URL, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(newRecord)
+                })
+                .then(res => console.log("Telemetry matrix pipeline execution successful."))
+                .catch(err => console.error("Database streaming transaction error payload:", err));
+            }
+        }
+
+        function updateHistoryUI() {
+            const historyList = document.getElementById('historyList');
+            let records = JSON.parse(localStorage.getItem('f1KioskRecords')) || [];
+
+            if (records.length === 0) {
+                historyList.innerHTML = `<p style="color: var(--text-muted); font-style: italic; text-align: center;">No session metrics recorded yet.</p>`;
+                return;
+            }
+
+            historyList.innerHTML = '';
+            records.forEach(item => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'history-item';
+                
+                let badgeBg = item.readinessScore >= 85 ? '#10b981' : (item.readinessScore >= 60 ? '#f59e0b' : '#ef4444');
+                
+                itemDiv.innerHTML = `
+                    <strong>[${item.timestamp}] ${item.name}</strong> 
+                    <span class="history-tag" style="background-color: ${badgeBg}; color: white;">Ready: ${item.readinessScore}%</span><br>
+                    <span style="color: var(--text-muted);">Biometrics: BMI ${item.bmi} (${item.bmiCategory}) | Mental Strategy: ${item.mentalStatus}</span>
+                `;
+                historyList.appendChild(itemDiv);
+            });
+        }
+
+        document.getElementById('clearBtn').addEventListener('click', function() {
+            localStorage.removeItem('f1KioskRecords');
+            document.getElementById('resultCard').classList.add('hidden');
+            updateHistoryUI();
+        });
+    </script>
+</body>
+</html>
